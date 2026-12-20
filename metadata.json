@@ -1,0 +1,6 @@
+{
+  "name": "Lâm Thành · Viện Lưu Trữ",
+  "description": "Cổng lưu trữ, báo danh hồ sơ nghệ sĩ, doanh nghiệp, mạng xã hội OC, confession ẩn danh, sản phẩm giải trí và quản trị giới giải trí bảo mật.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

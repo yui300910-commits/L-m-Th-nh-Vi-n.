@@ -1,0 +1,349 @@
+{
+  "entities": {
+    "SiteAppearance": {
+      "title": "SiteAppearance",
+      "description": "Custom cover images and banner text controlled by Admin",
+      "type": "object",
+      "properties": {
+        "heroImage": { "type": "string", "maxLength": 200000 },
+        "archivesImage": { "type": "string", "maxLength": 200000 },
+        "socialImage": { "type": "string", "maxLength": 200000 },
+        "releasesImage": { "type": "string", "maxLength": 200000 },
+        "missionsImage": { "type": "string", "maxLength": 200000 },
+        "treasuryImage": { "type": "string", "maxLength": 200000 },
+        "siteSubtitle": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "object" }
+      },
+      "required": ["siteSubtitle"]
+    },
+    "PlayerCredential": {
+      "title": "PlayerCredential",
+      "description": "Hashed username and password credentials for players (no PII)",
+      "type": "object",
+      "properties": {
+        "usernameLower": { "type": "string", "minLength": 3, "maxLength": 32, "pattern": "^[a-z0-9_]+$" },
+        "displayUsername": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "playerId": { "type": "string", "minLength": 16, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "passwordHash": { "type": "string", "minLength": 32, "maxLength": 256 },
+        "passwordSalt": { "type": "string", "minLength": 16, "maxLength": 128 },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["usernameLower", "displayUsername", "playerId", "passwordHash", "passwordSalt", "createdAt"]
+    },
+    "PlayerWallet": {
+      "title": "PlayerWallet",
+      "description": "Private balance ledger for each player account",
+      "type": "object",
+      "properties": {
+        "playerId": { "type": "string", "minLength": 16, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "usernameLower": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "balance": { "type": "number" },
+        "totalSalary": { "type": "number" },
+        "totalTaxPaid": { "type": "number" },
+        "totalWaterArmySpent": { "type": "number" },
+        "updatedAt": { "type": "object" }
+      },
+      "required": ["playerId", "usernameLower", "balance", "totalSalary", "totalTaxPaid", "totalWaterArmySpent", "updatedAt"]
+    },
+    "PlayerNotification": {
+      "title": "PlayerNotification",
+      "description": "Private notification sent from Admin to a specific player",
+      "type": "object",
+      "properties": {
+        "playerId": { "type": "string", "minLength": 16, "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 140 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "category": { "type": "string", "enum": ["water_army", "tax_salary", "profile", "system"] },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["playerId", "title", "message", "category", "isRead", "createdAt"]
+    },
+    "ArtistStatRoll": {
+      "title": "ArtistStatRoll",
+      "description": "Random artist stats rolled exclusively by Admin before profile registration",
+      "type": "object",
+      "properties": {
+        "rollCode": { "type": "string", "minLength": 4, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetLabel": { "type": "string", "maxLength": 120 },
+        "beauty": { "type": "number" },
+        "vocal": { "type": "number" },
+        "dance": { "type": "number" },
+        "acting": { "type": "number" },
+        "charisma": { "type": "number" },
+        "initialPopularity": { "type": "number" },
+        "luck": { "type": "number" },
+        "resources": { "type": "number" },
+        "totalScore": { "type": "number" },
+        "tier": { "type": "string", "enum": ["S", "A", "B", "C", "R"] },
+        "claimed": { "type": "boolean" },
+        "claimedByOcId": { "type": "string", "maxLength": 64 },
+        "rolledAt": { "type": "object" }
+      },
+      "required": ["rollCode", "targetLabel", "beauty", "vocal", "dance", "acting", "charisma", "initialPopularity", "luck", "resources", "totalScore", "tier", "claimed", "rolledAt"]
+    },
+    "OCProfile": {
+      "title": "OCProfile",
+      "description": "Public archival profile for Artist, Business, or Other Profession (zero real-life PII)",
+      "type": "object",
+      "properties": {
+        "ocId": { "type": "string", "minLength": 4, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["artist", "business", "other"] },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "avatarUrl": { "type": "string", "maxLength": 200000 },
+        "coverUrl": { "type": "string", "maxLength": 200000 },
+        "realName": { "type": "string", "maxLength": 120 },
+        "stageName": { "type": "string", "maxLength": 120 },
+        "gender": { "type": "string", "maxLength": 40 },
+        "age": { "type": "string", "maxLength": 40 },
+        "debutDate": { "type": "string", "maxLength": 60 },
+        "agency": { "type": "string", "maxLength": 160 },
+        "characterSummary": { "type": "string", "maxLength": 4000 },
+        "achievements": { "type": "string", "maxLength": 2000 },
+        "avatarOriginConfirm": { "type": "boolean" },
+        "statRollCode": { "type": "string", "maxLength": 40 },
+        "statsSnapshot": { "type": "object" },
+        "businessModel": { "type": "string", "maxLength": 160 },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "district": { "type": "string", "maxLength": 160 },
+        "startingScale": { "type": "string", "maxLength": 60 },
+        "visionMission": { "type": "string", "maxLength": 2000 },
+        "occupation": { "type": "string", "maxLength": 120 },
+        "adminNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "object" },
+        "updatedAt": { "type": "object" }
+      },
+      "required": ["ocId", "type", "status", "displayName", "createdAt", "updatedAt"]
+    },
+    "PlayerOCLink": {
+      "title": "PlayerOCLink",
+      "description": "Private link between player account and their submitted OC dossiers",
+      "type": "object",
+      "properties": {
+        "ocId": { "type": "string", "maxLength": 64 },
+        "ocType": { "type": "string", "enum": ["artist", "business", "other"] },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "avatarUrl": { "type": "string", "maxLength": 200000 },
+        "coverUrl": { "type": "string", "maxLength": 200000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "statRollCode": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["ocId", "ocType", "displayName", "status", "createdAt"]
+    },
+    "ProfileEditRequest": {
+      "title": "ProfileEditRequest",
+      "description": "Admin-reviewed edit requests for approved OC dossiers, avatars, or covers",
+      "type": "object",
+      "properties": {
+        "ocId": { "type": "string", "maxLength": 64 },
+        "ocName": { "type": "string", "maxLength": 120 },
+        "playerId": { "type": "string", "maxLength": 64 },
+        "avatarUrl": { "type": "string", "maxLength": 200000 },
+        "coverUrl": { "type": "string", "maxLength": 200000 },
+        "summaryNote": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["ocId", "ocName", "playerId", "status", "createdAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Official notices published exclusively by Admin",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "category": { "type": "string", "enum": ["general", "rules", "event", "economy", "urgent"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 6000 },
+        "coverUrl": { "type": "string", "maxLength": 200000 },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["title", "category", "content", "pinned", "createdAt"]
+    },
+    "Mission": {
+      "title": "Mission",
+      "description": "Official roleplay missions posted by Admin",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "category": { "type": "string", "enum": ["personal", "business", "artist", "event", "general"] },
+        "description": { "type": "string", "minLength": 1, "maxLength": 5000 },
+        "reward": { "type": "string", "maxLength": 240 },
+        "deadline": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["open", "closed"] },
+        "coverUrl": { "type": "string", "maxLength": 200000 },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["title", "category", "description", "status", "createdAt"]
+    },
+    "MissionClaim": {
+      "title": "MissionClaim",
+      "description": "Comments submitted by approved OCs to accept missions",
+      "type": "object",
+      "properties": {
+        "ocId": { "type": "string", "maxLength": 64 },
+        "ocName": { "type": "string", "maxLength": 120 },
+        "ocType": { "type": "string", "enum": ["artist", "business", "other"] },
+        "ocAvatarUrl": { "type": "string", "maxLength": 200000 },
+        "comment": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["ocId", "ocName", "ocType", "comment", "createdAt"]
+    },
+    "Confession": {
+      "title": "Confession",
+      "description": "Anonymous confession post (zero identity leaked)",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "enum": ["tang_boc", "ha_be", "tam_su", "tin_don"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "targetTag": { "type": "string", "maxLength": 120 },
+        "imageUrl": { "type": "string", "maxLength": 200000 },
+        "boostCount": { "type": "number" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["category", "content", "boostCount", "pinned", "createdAt"]
+    },
+    "ConfessionComment": {
+      "title": "ConfessionComment",
+      "description": "Anonymous comment under a confession",
+      "type": "object",
+      "properties": {
+        "alias": { "type": "string", "maxLength": 80 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["alias", "content", "createdAt"]
+    },
+    "SocialPost": {
+      "title": "SocialPost",
+      "description": "OC-only social media feed post hiding all real player information",
+      "type": "object",
+      "properties": {
+        "ocId": { "type": "string", "maxLength": 64 },
+        "ocName": { "type": "string", "maxLength": 120 },
+        "ocType": { "type": "string", "enum": ["artist", "business", "other"] },
+        "ocAvatarUrl": { "type": "string", "maxLength": 200000 },
+        "ocAgency": { "type": "string", "maxLength": 140 },
+        "postType": { "type": "string", "maxLength": 60 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 5000 },
+        "hashtags": { "type": "string", "maxLength": 300 },
+        "imageUrl": { "type": "string", "maxLength": 200000 },
+        "likesCount": { "type": "number" },
+        "boostCount": { "type": "number" },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["ocId", "ocName", "ocType", "content", "likesCount", "boostCount", "createdAt"]
+    },
+    "SocialComment": {
+      "title": "SocialComment",
+      "description": "OC-only comment on social feed post",
+      "type": "object",
+      "properties": {
+        "ocId": { "type": "string", "maxLength": 64 },
+        "ocName": { "type": "string", "maxLength": 120 },
+        "ocType": { "type": "string", "enum": ["artist", "business", "other"] },
+        "ocAvatarUrl": { "type": "string", "maxLength": 200000 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["ocId", "ocName", "ocType", "content", "createdAt"]
+    },
+    "ProductRelease": {
+      "title": "ProductRelease",
+      "description": "Published showbiz product (music, film, trailer, variety show, event, magazine, brand, weekly)",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["music", "film", "mv_trailer", "film_trailer", "variety_show", "event", "magazine", "brand", "weekly"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "ocId": { "type": "string", "maxLength": 64 },
+        "ocName": { "type": "string", "maxLength": 160 },
+        "agencyOrPublisher": { "type": "string", "maxLength": 160 },
+        "releaseDate": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 6000 },
+        "mediaUrl": { "type": "string", "maxLength": 500 },
+        "coverUrl": { "type": "string", "maxLength": 200000 },
+        "credits": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["category", "title", "ocName", "summary", "createdAt"]
+    },
+    "WaterArmyPackage": {
+      "title": "WaterArmyPackage",
+      "description": "Pricing packages for hiring water army (thủy quân)",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "price": { "type": "number" },
+        "scaleDescription": { "type": "string", "maxLength": 400 },
+        "effectPoints": { "type": "number" },
+        "duration": { "type": "string", "maxLength": 80 },
+        "orderIndex": { "type": "number" }
+      },
+      "required": ["name", "price", "scaleDescription", "effectPoints", "duration", "orderIndex"]
+    },
+    "WaterArmyOrder": {
+      "title": "WaterArmyOrder",
+      "description": "Confidential water army order visible exclusively to Admin",
+      "type": "object",
+      "properties": {
+        "playerId": { "type": "string", "maxLength": 64 },
+        "usernameDisplay": { "type": "string", "maxLength": 60 },
+        "ocName": { "type": "string", "maxLength": 120 },
+        "packageId": { "type": "string", "maxLength": 64 },
+        "packageName": { "type": "string", "maxLength": 120 },
+        "price": { "type": "number" },
+        "effectPoints": { "type": "number" },
+        "targetType": { "type": "string", "enum": ["social", "confession", "other"] },
+        "targetId": { "type": "string", "maxLength": 120 },
+        "targetPreview": { "type": "string", "maxLength": 240 },
+        "direction": { "type": "string", "enum": ["tang_boc", "ha_be", "dinh_huong"] },
+        "brief": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "object" },
+        "resolvedAt": { "type": "object" }
+      },
+      "required": ["playerId", "usernameDisplay", "packageId", "packageName", "price", "effectPoints", "targetType", "direction", "brief", "status", "createdAt"]
+    },
+    "TaxSalaryLedger": {
+      "title": "TaxSalaryLedger",
+      "description": "Admin-only financial ledger for salaries, bonuses, taxes, and water army deductions",
+      "type": "object",
+      "properties": {
+        "playerId": { "type": "string", "maxLength": 64 },
+        "usernameLower": { "type": "string", "maxLength": 40 },
+        "entryType": { "type": "string", "enum": ["salary", "bonus", "tax", "penalty", "water_army"] },
+        "amount": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "object" }
+      },
+      "required": ["playerId", "usernameLower", "entryType", "amount", "reason", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_settings/{settingId}": { "schema": "SiteAppearance", "description": "Customizable covers and banner settings" },
+    "/player_credentials/{usernameLower}": { "schema": "PlayerCredential", "description": "Hashed player login credentials (no list)" },
+    "/player_wallets/{playerId}": { "schema": "PlayerWallet", "description": "Private player wallet balances" },
+    "/player_notifications/{playerId}/items/{notifId}": { "schema": "PlayerNotification", "description": "Private notifications per player" },
+    "/artist_stat_rolls/{rollCode}": { "schema": "ArtistStatRoll", "description": "Admin-only artist random stat rolls" },
+    "/oc_profiles/{ocId}": { "schema": "OCProfile", "description": "Approved OC dossiers visible in archive" },
+    "/player_oc_links/{playerId}/ocs/{ocId}": { "schema": "PlayerOCLink", "description": "Private linkage from player to their OCs" },
+    "/oc_edit_requests/{reqId}": { "schema": "ProfileEditRequest", "description": "Admin-reviewed OC edit requests" },
+    "/announcements/{announcementId}": { "schema": "Announcement", "description": "Admin-only official notices" },
+    "/missions/{missionId}": { "schema": "Mission", "description": "Admin-only missions" },
+    "/missions/{missionId}/claims/{claimId}": { "schema": "MissionClaim", "description": "Mission claim comments by approved OCs" },
+    "/confessions/{confessionId}": { "schema": "Confession", "description": "Anonymous confession feed" },
+    "/confessions/{confessionId}/comments/{commentId}": { "schema": "ConfessionComment", "description": "Anonymous comments on confessions" },
+    "/social_posts/{postId}": { "schema": "SocialPost", "description": "OC-only social media feed" },
+    "/social_posts/{postId}/comments/{commentId}": { "schema": "SocialComment", "description": "OC-only comments on social feed" },
+    "/products/{productId}": { "schema": "ProductRelease", "description": "Showbiz products and releases" },
+    "/water_army_packages/{pkgId}": { "schema": "WaterArmyPackage", "description": "Public water army pricing packages" },
+    "/water_army_orders/{orderId}": { "schema": "WaterArmyOrder", "description": "Admin-only confidential water army orders" },
+    "/tax_salary_ledger/{entryId}": { "schema": "TaxSalaryLedger", "description": "Admin-only tax and salary financial ledger" }
+  }
+}

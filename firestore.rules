@@ -1,0 +1,527 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Primitives ----------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'yui300910@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOptionalStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || (data[key] is bool);
+    }
+
+    function isValidNumber(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidSiteAppearance(data) {
+      return data.keys().hasAll(['siteSubtitle'])
+        && data.keys().hasOnly(['heroImage', 'archivesImage', 'socialImage', 'releasesImage', 'missionsImage', 'treasuryImage', 'siteSubtitle', 'updatedAt'])
+        && data.siteSubtitle is string && data.siteSubtitle.size() <= 240
+        && isOptionalStr(data, 'heroImage', 200000)
+        && isOptionalStr(data, 'archivesImage', 200000)
+        && isOptionalStr(data, 'socialImage', 200000)
+        && isOptionalStr(data, 'releasesImage', 200000)
+        && isOptionalStr(data, 'missionsImage', 200000)
+        && isOptionalStr(data, 'treasuryImage', 200000);
+    }
+
+    function isValidPlayerCred(data, usernameLower) {
+      return data.keys().hasAll(['usernameLower', 'displayUsername', 'playerId', 'passwordHash', 'passwordSalt', 'createdAt'])
+        && data.keys().hasOnly(['usernameLower', 'displayUsername', 'playerId', 'passwordHash', 'passwordSalt', 'createdAt'])
+        && data.usernameLower == usernameLower
+        && data.usernameLower is string && data.usernameLower.size() >= 3 && data.usernameLower.size() <= 32
+        && data.usernameLower.matches('^[a-z0-9_]+$')
+        && data.displayUsername is string && data.displayUsername.size() >= 3 && data.displayUsername.size() <= 32
+        && data.playerId is string && data.playerId.size() >= 16 && data.playerId.size() <= 64
+        && data.playerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.passwordHash is string && data.passwordHash.size() >= 32 && data.passwordHash.size() <= 256
+        && data.passwordSalt is string && data.passwordSalt.size() >= 16 && data.passwordSalt.size() <= 128;
+    }
+
+    function isValidWallet(data, playerId) {
+      return data.keys().hasAll(['playerId', 'usernameLower', 'balance', 'totalSalary', 'totalTaxPaid', 'totalWaterArmySpent', 'updatedAt'])
+        && data.keys().hasOnly(['playerId', 'usernameLower', 'balance', 'totalSalary', 'totalTaxPaid', 'totalWaterArmySpent', 'updatedAt'])
+        && data.playerId == playerId
+        && data.usernameLower is string && data.usernameLower.size() >= 3 && data.usernameLower.size() <= 32
+        && isValidNumber(data.balance, -1000000000, 10000000000)
+        && isValidNumber(data.totalSalary, 0, 10000000000)
+        && isValidNumber(data.totalTaxPaid, 0, 10000000000)
+        && isValidNumber(data.totalWaterArmySpent, 0, 10000000000);
+    }
+
+    function isValidNotification(data, playerId) {
+      return data.keys().hasAll(['playerId', 'title', 'message', 'category', 'isRead', 'createdAt'])
+        && data.keys().hasOnly(['playerId', 'title', 'message', 'category', 'isRead', 'createdAt'])
+        && data.playerId == playerId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 1000
+        && data.category in ['water_army', 'tax_salary', 'profile', 'system']
+        && data.isRead is bool;
+    }
+
+    function isValidStatRoll(data, rollCode) {
+      return data.keys().hasAll(['rollCode', 'targetLabel', 'beauty', 'vocal', 'dance', 'acting', 'charisma', 'initialPopularity', 'luck', 'resources', 'totalScore', 'tier', 'claimed', 'rolledAt'])
+        && data.keys().hasOnly(['rollCode', 'targetLabel', 'beauty', 'vocal', 'dance', 'acting', 'charisma', 'initialPopularity', 'luck', 'resources', 'totalScore', 'tier', 'claimed', 'claimedByOcId', 'rolledAt'])
+        && data.rollCode == rollCode
+        && data.targetLabel is string && data.targetLabel.size() <= 120
+        && isValidNumber(data.beauty, 0, 100)
+        && isValidNumber(data.vocal, 0, 100)
+        && isValidNumber(data.dance, 0, 100)
+        && isValidNumber(data.acting, 0, 100)
+        && isValidNumber(data.charisma, 0, 100)
+        && isValidNumber(data.initialPopularity, 0, 100)
+        && isValidNumber(data.luck, 0, 100)
+        && isValidNumber(data.resources, 0, 100)
+        && isValidNumber(data.totalScore, 0, 800)
+        && data.tier in ['S', 'A', 'B', 'C', 'R']
+        && data.claimed is bool
+        && isOptionalStr(data, 'claimedByOcId', 64);
+    }
+
+    function isValidOCProfile(data, ocId) {
+      return data.keys().hasAll(['ocId', 'type', 'status', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ocId', 'type', 'status', 'displayName', 'avatarUrl', 'coverUrl',
+          'realName', 'stageName', 'gender', 'age', 'debutDate', 'agency',
+          'characterSummary', 'achievements', 'avatarOriginConfirm',
+          'statRollCode', 'statsSnapshot',
+          'businessModel', 'ownerName', 'district', 'startingScale', 'visionMission',
+          'occupation', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.ocId == ocId
+        && data.type in ['artist', 'business', 'other']
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && isOptionalStr(data, 'avatarUrl', 200000)
+        && isOptionalStr(data, 'coverUrl', 200000)
+        && isOptionalStr(data, 'realName', 120)
+        && isOptionalStr(data, 'stageName', 120)
+        && isOptionalStr(data, 'gender', 40)
+        && isOptionalStr(data, 'age', 40)
+        && isOptionalStr(data, 'debutDate', 60)
+        && isOptionalStr(data, 'agency', 160)
+        && isOptionalStr(data, 'characterSummary', 4000)
+        && isOptionalStr(data, 'achievements', 2000)
+        && isOptionalBool(data, 'avatarOriginConfirm')
+        && isOptionalStr(data, 'statRollCode', 40)
+        && (!( 'statsSnapshot' in data) || data.statsSnapshot is map)
+        && isOptionalStr(data, 'businessModel', 160)
+        && isOptionalStr(data, 'ownerName', 120)
+        && isOptionalStr(data, 'district', 160)
+        && isOptionalStr(data, 'startingScale', 60)
+        && isOptionalStr(data, 'visionMission', 2000)
+        && isOptionalStr(data, 'occupation', 120)
+        && isOptionalStr(data, 'adminNote', 500);
+    }
+
+    function isValidPlayerOCLink(data, ocId) {
+      return data.keys().hasAll(['ocId', 'ocType', 'displayName', 'status', 'createdAt'])
+        && data.keys().hasOnly(['ocId', 'ocType', 'displayName', 'avatarUrl', 'coverUrl', 'status', 'statRollCode', 'createdAt'])
+        && data.ocId == ocId
+        && data.ocType in ['artist', 'business', 'other']
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.status in ['pending', 'approved', 'rejected']
+        && isOptionalStr(data, 'avatarUrl', 200000)
+        && isOptionalStr(data, 'coverUrl', 200000)
+        && isOptionalStr(data, 'statRollCode', 40);
+    }
+
+    function isValidEditRequest(data) {
+      return data.keys().hasAll(['ocId', 'ocName', 'playerId', 'status', 'createdAt'])
+        && data.keys().hasOnly(['ocId', 'ocName', 'playerId', 'avatarUrl', 'coverUrl', 'summaryNote', 'status', 'createdAt'])
+        && isValidId(data.ocId)
+        && data.ocName is string && data.ocName.size() >= 1 && data.ocName.size() <= 120
+        && data.playerId is string && data.playerId.size() >= 16 && data.playerId.size() <= 64
+        && isOptionalStr(data, 'avatarUrl', 200000)
+        && isOptionalStr(data, 'coverUrl', 200000)
+        && isOptionalStr(data, 'summaryNote', 1000)
+        && data.status in ['pending', 'approved', 'rejected'];
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['title', 'category', 'content', 'pinned', 'createdAt'])
+        && data.keys().hasOnly(['title', 'category', 'content', 'coverUrl', 'pinned', 'createdAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.category in ['general', 'rules', 'event', 'economy', 'urgent']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 6000
+        && isOptionalStr(data, 'coverUrl', 200000)
+        && data.pinned is bool;
+    }
+
+    function isValidMission(data) {
+      return data.keys().hasAll(['title', 'category', 'description', 'status', 'createdAt'])
+        && data.keys().hasOnly(['title', 'category', 'description', 'reward', 'deadline', 'status', 'coverUrl', 'createdAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.category in ['personal', 'business', 'artist', 'event', 'general']
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 5000
+        && isOptionalStr(data, 'reward', 240)
+        && isOptionalStr(data, 'deadline', 120)
+        && data.status in ['open', 'closed']
+        && isOptionalStr(data, 'coverUrl', 200000);
+    }
+
+    function isValidMissionClaim(data) {
+      return data.keys().hasAll(['ocId', 'ocName', 'ocType', 'comment', 'createdAt'])
+        && data.keys().hasOnly(['ocId', 'ocName', 'ocType', 'ocAvatarUrl', 'comment', 'createdAt'])
+        && isValidId(data.ocId)
+        && data.ocName is string && data.ocName.size() >= 1 && data.ocName.size() <= 120
+        && data.ocType in ['artist', 'business', 'other']
+        && isOptionalStr(data, 'ocAvatarUrl', 200000)
+        && data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 1500;
+    }
+
+    function isValidConfession(data) {
+      return data.keys().hasAll(['category', 'content', 'boostCount', 'pinned', 'createdAt'])
+        && data.keys().hasOnly(['title', 'category', 'content', 'targetTag', 'imageUrl', 'boostCount', 'pinned', 'createdAt'])
+        && isOptionalStr(data, 'title', 160)
+        && data.category in ['tang_boc', 'ha_be', 'tam_su', 'tin_don']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 4000
+        && isOptionalStr(data, 'targetTag', 120)
+        && isOptionalStr(data, 'imageUrl', 200000)
+        && isValidNumber(data.boostCount, 0, 100000000)
+        && data.pinned is bool;
+    }
+
+    function isValidConfessionComment(data) {
+      return data.keys().hasAll(['alias', 'content', 'createdAt'])
+        && data.keys().hasOnly(['alias', 'content', 'createdAt'])
+        && data.alias is string && data.alias.size() >= 1 && data.alias.size() <= 80
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 1500;
+    }
+
+    function isValidSocialPost(data) {
+      return data.keys().hasAll(['ocId', 'ocName', 'ocType', 'content', 'likesCount', 'boostCount', 'createdAt'])
+        && data.keys().hasOnly(['ocId', 'ocName', 'ocType', 'ocAvatarUrl', 'ocAgency', 'postType', 'content', 'hashtags', 'imageUrl', 'likesCount', 'boostCount', 'createdAt'])
+        && isValidId(data.ocId)
+        && data.ocName is string && data.ocName.size() >= 1 && data.ocName.size() <= 120
+        && data.ocType in ['artist', 'business', 'other']
+        && isOptionalStr(data, 'ocAvatarUrl', 200000)
+        && isOptionalStr(data, 'ocAgency', 140)
+        && isOptionalStr(data, 'postType', 60)
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 5000
+        && isOptionalStr(data, 'hashtags', 300)
+        && isOptionalStr(data, 'imageUrl', 200000)
+        && isValidNumber(data.likesCount, 0, 100000000)
+        && isValidNumber(data.boostCount, 0, 100000000);
+    }
+
+    function isValidSocialComment(data) {
+      return data.keys().hasAll(['ocId', 'ocName', 'ocType', 'content', 'createdAt'])
+        && data.keys().hasOnly(['ocId', 'ocName', 'ocType', 'ocAvatarUrl', 'content', 'createdAt'])
+        && isValidId(data.ocId)
+        && data.ocName is string && data.ocName.size() >= 1 && data.ocName.size() <= 120
+        && data.ocType in ['artist', 'business', 'other']
+        && isOptionalStr(data, 'ocAvatarUrl', 200000)
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 1500;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['category', 'title', 'ocName', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['category', 'title', 'ocId', 'ocName', 'agencyOrPublisher', 'releaseDate', 'summary', 'mediaUrl', 'coverUrl', 'credits', 'createdAt'])
+        && data.category in ['music', 'film', 'mv_trailer', 'film_trailer', 'variety_show', 'event', 'magazine', 'brand', 'weekly']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isOptionalStr(data, 'ocId', 64)
+        && data.ocName is string && data.ocName.size() >= 1 && data.ocName.size() <= 160
+        && isOptionalStr(data, 'agencyOrPublisher', 160)
+        && isOptionalStr(data, 'releaseDate', 80)
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 6000
+        && isOptionalStr(data, 'mediaUrl', 500)
+        && isOptionalStr(data, 'coverUrl', 200000)
+        && isOptionalStr(data, 'credits', 1000);
+    }
+
+    function isValidWaterArmyPackage(data) {
+      return data.keys().hasAll(['name', 'price', 'scaleDescription', 'effectPoints', 'duration', 'orderIndex'])
+        && data.keys().hasOnly(['name', 'price', 'scaleDescription', 'effectPoints', 'duration', 'orderIndex'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidNumber(data.price, 0, 1000000000)
+        && data.scaleDescription is string && data.scaleDescription.size() <= 400
+        && isValidNumber(data.effectPoints, 1, 100000000)
+        && data.duration is string && data.duration.size() <= 80
+        && isValidNumber(data.orderIndex, 0, 100);
+    }
+
+    function isValidWaterArmyOrder(data) {
+      return data.keys().hasAll(['playerId', 'usernameDisplay', 'packageId', 'packageName', 'price', 'effectPoints', 'targetType', 'direction', 'brief', 'status', 'createdAt'])
+        && data.keys().hasOnly(['playerId', 'usernameDisplay', 'ocName', 'packageId', 'packageName', 'price', 'effectPoints', 'targetType', 'targetId', 'targetPreview', 'direction', 'brief', 'status', 'adminNote', 'createdAt', 'resolvedAt'])
+        && data.playerId is string && data.playerId.size() >= 16 && data.playerId.size() <= 64
+        && data.usernameDisplay is string && data.usernameDisplay.size() >= 1 && data.usernameDisplay.size() <= 60
+        && isOptionalStr(data, 'ocName', 120)
+        && data.packageId is string && data.packageId.size() >= 1 && data.packageId.size() <= 64
+        && data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 120
+        && isValidNumber(data.price, 1, 1000000000)
+        && isValidNumber(data.effectPoints, 1, 100000000)
+        && data.targetType in ['social', 'confession', 'other']
+        && isOptionalStr(data, 'targetId', 120)
+        && isOptionalStr(data, 'targetPreview', 240)
+        && data.direction in ['tang_boc', 'ha_be', 'dinh_huong']
+        && data.brief is string && data.brief.size() >= 1 && data.brief.size() <= 2000
+        && data.status in ['pending', 'approved', 'rejected']
+        && isOptionalStr(data, 'adminNote', 500);
+    }
+
+    function isValidLedgerEntry(data) {
+      return data.keys().hasAll(['playerId', 'usernameLower', 'entryType', 'amount', 'reason', 'createdAt'])
+        && data.keys().hasOnly(['playerId', 'usernameLower', 'entryType', 'amount', 'reason', 'createdAt'])
+        && data.playerId is string && data.playerId.size() >= 16 && data.playerId.size() <= 64
+        && data.usernameLower is string && data.usernameLower.size() >= 3 && data.usernameLower.size() <= 40
+        && data.entryType in ['salary', 'bonus', 'tax', 'penalty', 'water_army']
+        && isValidNumber(data.amount, 1, 10000000000)
+        && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 500;
+    }
+
+    // ---------- Connection probe ----------
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // ---------- Site Settings (Covers & Subtitle) ----------
+    match /site_settings/{settingId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(settingId) && isValidSiteAppearance(incoming());
+      allow delete: if isAdmin() && isValidId(settingId);
+    }
+
+    // ---------- Player Credentials (Zero PII, Exact Get Only, No List) ----------
+    match /player_credentials/{usernameLower} {
+      allow get: if isValidId(usernameLower);
+      allow list: if isAdmin();
+      allow create: if isValidId(usernameLower) && isValidPlayerCred(incoming(), usernameLower) && incoming().createdAt == request.time;
+      allow update, delete: if isAdmin() && isValidId(usernameLower);
+    }
+
+    // ---------- Player Wallets (Private unguessable playerId, Admin-only list/update) ----------
+    match /player_wallets/{playerId} {
+      allow get: if isValidId(playerId) && (isAdmin() || playerId.size() >= 36);
+      allow list: if isAdmin();
+      allow create: if isValidId(playerId)
+        && isValidWallet(incoming(), playerId)
+        && incoming().balance == 0
+        && incoming().totalSalary == 0
+        && incoming().totalTaxPaid == 0
+        && incoming().totalWaterArmySpent == 0
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(playerId) && isValidWallet(incoming(), playerId);
+      allow delete: if isAdmin() && isValidId(playerId);
+    }
+
+    // ---------- Private Player Notifications ----------
+    match /player_notifications/{playerId}/items/{notifId} {
+      allow get: if isValidId(playerId) && isValidId(notifId) && (isAdmin() || playerId.size() >= 36);
+      allow list: if isAdmin() || playerId.size() >= 36;
+      allow create: if isAdmin() && isValidId(playerId) && isValidId(notifId) && isValidNotification(incoming(), playerId);
+      allow update: if isValidId(playerId) && isValidId(notifId) && (
+        isAdmin() || (
+          playerId.size() >= 36
+          && incoming().diff(existing()).affectedKeys().hasOnly(['isRead'])
+          && incoming().isRead is bool
+        )
+      );
+      allow delete: if isAdmin() && isValidId(playerId) && isValidId(notifId);
+    }
+
+    // ---------- Artist Random Stat Rolls (Admin-only write & list) ----------
+    match /artist_stat_rolls/{rollCode} {
+      allow get: if isValidId(rollCode);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(rollCode) && isValidStatRoll(incoming(), rollCode);
+      allow update: if isAdmin() && isValidId(rollCode) && isValidStatRoll(incoming(), rollCode);
+      allow delete: if isAdmin() && isValidId(rollCode);
+    }
+
+    // ---------- OC Profiles (Public approved dossiers ONLY; zero real info) ----------
+    match /oc_profiles/{ocId} {
+      allow get: if isValidId(ocId) && (existing().status == 'approved' || isAdmin());
+      allow list: if existing().status == 'approved' || isAdmin();
+      allow create: if isValidId(ocId)
+        && isValidOCProfile(incoming(), ocId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            incoming().status == 'pending'
+            && (
+              incoming().type != 'artist'
+              || (
+                'statRollCode' in incoming()
+                && incoming().statRollCode is string
+                && incoming().statRollCode.size() >= 4
+                && exists(/databases/$(database)/documents/artist_stat_rolls/$(incoming().statRollCode))
+                && get(/databases/$(database)/documents/artist_stat_rolls/$(incoming().statRollCode)).data.claimed == false
+              )
+            )
+          )
+        );
+      allow update: if isAdmin() && isValidId(ocId) && isValidOCProfile(incoming(), ocId);
+      allow delete: if isAdmin() && isValidId(ocId);
+    }
+
+    // ---------- Private Player -> OC Links ----------
+    match /player_oc_links/{playerId}/ocs/{ocId} {
+      allow get: if isValidId(playerId) && isValidId(ocId) && (isAdmin() || playerId.size() >= 36);
+      allow list: if isAdmin() || playerId.size() >= 36;
+      allow create: if isValidId(playerId) && isValidId(ocId)
+        && isValidPlayerOCLink(incoming(), ocId)
+        && (isAdmin() || incoming().status == 'pending')
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(playerId) && isValidId(ocId) && isValidPlayerOCLink(incoming(), ocId) && (
+        isAdmin() || (
+          playerId.size() >= 36
+          && incoming().diff(existing()).affectedKeys().hasOnly(['avatarUrl', 'coverUrl'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(playerId) && isValidId(ocId);
+    }
+
+    // ---------- OC Edit Requests (Admin-only review) ----------
+    match /oc_edit_requests/{reqId} {
+      allow get, list, update, delete: if isAdmin();
+      allow create: if isValidId(reqId)
+        && isValidEditRequest(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+    }
+
+    // ---------- Announcements (Admin-only write) ----------
+    match /announcements/{announcementId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(announcementId) && isValidAnnouncement(incoming());
+      allow delete: if isAdmin() && isValidId(announcementId);
+    }
+
+    // ---------- Missions (Admin-only write, approved OC claims) ----------
+    match /missions/{missionId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(missionId) && isValidMission(incoming());
+      allow delete: if isAdmin() && isValidId(missionId);
+
+      match /claims/{claimId} {
+        allow get, list: if true;
+        allow create: if isValidId(missionId) && isValidId(claimId)
+          && isValidMissionClaim(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/oc_profiles/$(incoming().ocId))
+          && get(/databases/$(database)/documents/oc_profiles/$(incoming().ocId)).data.status == 'approved';
+        allow update, delete: if isAdmin() && isValidId(missionId) && isValidId(claimId);
+      }
+    }
+
+    // ---------- Confessions (100% Anonymous) ----------
+    match /confessions/{confessionId} {
+      allow get, list: if true;
+      allow create: if isValidId(confessionId)
+        && isValidConfession(incoming())
+        && incoming().boostCount == 0
+        && incoming().pinned == false
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(confessionId) && isValidConfession(incoming());
+      allow delete: if isAdmin() && isValidId(confessionId);
+
+      match /comments/{commentId} {
+        allow get, list: if true;
+        allow create: if isValidId(confessionId) && isValidId(commentId)
+          && isValidConfessionComment(incoming())
+          && incoming().createdAt == request.time;
+        allow update, delete: if isAdmin() && isValidId(confessionId) && isValidId(commentId);
+      }
+    }
+
+    // ---------- OC-Only Social Feed ----------
+    match /social_posts/{postId} {
+      allow get, list: if true;
+      allow create: if isValidId(postId)
+        && isValidSocialPost(incoming())
+        && incoming().likesCount == 0
+        && incoming().boostCount == 0
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/oc_profiles/$(incoming().ocId))
+        && get(/databases/$(database)/documents/oc_profiles/$(incoming().ocId)).data.status == 'approved';
+      allow update: if isValidId(postId) && isValidSocialPost(incoming()) && (
+        isAdmin() || (
+          incoming().diff(existing()).affectedKeys().hasOnly(['likesCount'])
+          && incoming().likesCount == existing().likesCount + 1
+        )
+      );
+      allow delete: if isAdmin() && isValidId(postId);
+
+      match /comments/{commentId} {
+        allow get, list: if true;
+        allow create: if isValidId(postId) && isValidId(commentId)
+          && isValidSocialComment(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/oc_profiles/$(incoming().ocId))
+          && get(/databases/$(database)/documents/oc_profiles/$(incoming().ocId)).data.status == 'approved';
+        allow update, delete: if isAdmin() && isValidId(postId) && isValidId(commentId);
+      }
+    }
+
+    // ---------- Products / Releases ----------
+    match /products/{productId} {
+      allow get, list: if true;
+      allow create: if isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && (
+          isAdmin() || (
+            'ocId' in incoming()
+            && incoming().ocId is string
+            && exists(/databases/$(database)/documents/oc_profiles/$(incoming().ocId))
+            && get(/databases/$(database)/documents/oc_profiles/$(incoming().ocId)).data.status == 'approved'
+          )
+        );
+      allow update, delete: if isAdmin() && isValidId(productId);
+    }
+
+    // ---------- Water Army Packages (Public Pricing, Admin Write) ----------
+    match /water_army_packages/{pkgId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(pkgId) && isValidWaterArmyPackage(incoming());
+      allow delete: if isAdmin() && isValidId(pkgId);
+    }
+
+    // ---------- Water Army Orders (STRICTLY ADMIN-ONLY READ/LIST/UPDATE/DELETE) ----------
+    match /water_army_orders/{orderId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(orderId)
+        && isValidWaterArmyOrder(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(orderId) && isValidWaterArmyOrder(incoming());
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // ---------- Tax & Salary Ledger (STRICTLY ADMIN-ONLY) ----------
+    match /tax_salary_ledger/{entryId} {
+      allow get, list, delete: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(entryId) && isValidLedgerEntry(incoming());
+    }
+  }
+}
