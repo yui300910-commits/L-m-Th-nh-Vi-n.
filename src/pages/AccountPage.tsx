@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, LogOut, X } from 'lucide-react';
+import { Check, Download, LogOut, X } from 'lucide-react';
 import {
   collection,
   doc,
@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { useApp } from '../context/AppContext';
 import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { buildTimestampTag, downloadCsv, downloadJson } from '../lib/exportUtils';
 import { DEFAULT_IMAGES } from '../lib/media';
 import {
   formatCurrency,
@@ -474,6 +475,129 @@ export function AccountPage() {
                 {busy ? 'Đang lưu...' : 'Lưu giao diện & ảnh các mục'}
               </button>
             </form>
+
+            {/* Free Admin Data Export Center */}
+            <div className="border border-[#E2DDD4] bg-white p-6 sm:p-8 space-y-5">
+              <div className="border-b border-[#E2DDD4] pb-3">
+                <h2 className="font-serif text-2xl text-[#1C1917]">Xuất dữ liệu & sao lưu miễn phí</h2>
+                <p className="text-xs text-[#78716C] mt-1">
+                  Tải trực tiếp toàn bộ dữ liệu về máy dưới dạng tệp CSV (mở được bằng Excel / Google Sheets) hoặc bản sao lưu JSON hoàn toàn miễn phí. Chỉ Quản trị mới có thể xuất toàn bộ kho dữ liệu bảo mật.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      const colNames = [
+                        'oc_profiles',
+                        'artist_stat_rolls',
+                        'announcements',
+                        'missions',
+                        'confessions',
+                        'social_posts',
+                        'products',
+                        'water_army_packages',
+                        'water_army_orders',
+                        'player_wallets',
+                        'tax_salary_ledger',
+                      ];
+                      const backup: Record<string, unknown[]> = {};
+                      for (const name of colNames) {
+                        const snap = await getDocs(query(collection(db, name), limit(500)));
+                        backup[name] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+                      }
+                      downloadJson(`lam_thanh_backup_${buildTimestampTag()}.json`, {
+                        exportedAt: new Date().toISOString(),
+                        data: backup,
+                      });
+                      notify('Đã tải bản sao lưu toàn bộ dữ liệu (.json) miễn phí.', 'success');
+                    } catch (err) {
+                      handleFirestoreError(err, OperationType.LIST, 'backup_export');
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-medium bg-[#1C1917] text-white hover:bg-[#8C2323] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <Download className="w-4 h-4" />
+                  Tải sao lưu đầy đủ (.json)
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      const snap = await getDocs(query(collection(db, 'oc_profiles'), limit(500)));
+                      const rows = snap.docs.map((d) => d.data() as Record<string, unknown>);
+                      downloadCsv(
+                        `ho_so_oc_${buildTimestampTag()}.csv`,
+                        [
+                          { key: 'displayName', label: 'Tên hiển thị' },
+                          { key: 'type', label: 'Loại hồ sơ' },
+                          { key: 'status', label: 'Trạng thái' },
+                          { key: 'agency', label: 'Công ty chủ quản' },
+                          { key: 'gender', label: 'Giới tính' },
+                          { key: 'age', label: 'Tuổi' },
+                          { key: 'debutDate', label: 'Ngày xuất đạo' },
+                          { key: 'statRollCode', label: 'Mã chỉ số' },
+                          { key: 'district', label: 'Quận hoạt động' },
+                          { key: 'occupation', label: 'Nghề nghiệp' },
+                          { key: 'characterSummary', label: 'Tóm tắt nhân vật' },
+                          { key: 'visionMission', label: 'Tầm nhìn sứ mệnh' },
+                        ],
+                        rows
+                      );
+                      notify('Đã xuất danh sách hồ sơ OC (.csv).', 'success');
+                    } catch (err) {
+                      handleFirestoreError(err, OperationType.LIST, 'oc_profiles');
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium border border-[#1C1917] text-[#1C1917] hover:bg-[#F5F2EB] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Xuất hồ sơ OC (.csv)
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      const snap = await getDocs(query(collection(db, 'products'), limit(500)));
+                      const rows = snap.docs.map((d) => d.data() as Record<string, unknown>);
+                      downloadCsv(
+                        `san_pham_lam_thanh_${buildTimestampTag()}.csv`,
+                        [
+                          { key: 'category', label: 'Hạng mục' },
+                          { key: 'title', label: 'Tiêu đề' },
+                          { key: 'ocName', label: 'Nghệ sĩ / Đơn vị' },
+                          { key: 'agencyOrPublisher', label: 'Nhà phát hành' },
+                          { key: 'releaseDate', label: 'Ngày phát hành' },
+                          { key: 'credits', label: 'Ekip' },
+                          { key: 'summary', label: 'Nội dung' },
+                        ],
+                        rows
+                      );
+                      notify('Đã xuất danh sách sản phẩm (.csv).', 'success');
+                    } catch (err) {
+                      handleFirestoreError(err, OperationType.LIST, 'products');
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium border border-[#D8D2C7] text-[#1C1917] hover:border-[#1C1917] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Xuất sản phẩm (.csv)
+                </button>
+              </div>
+            </div>
           </div>
         ) : null}
       </section>

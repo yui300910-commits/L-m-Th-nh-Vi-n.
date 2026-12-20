@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Copy, Dices, Lock, Trash2 } from 'lucide-react';
+import { Copy, Dices, Download, Lock, Trash2 } from 'lucide-react';
 import {
   collection,
   deleteDoc,
@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { useApp } from '../context/AppContext';
 import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { buildTimestampTag, downloadCsv } from '../lib/exportUtils';
 import { DEFAULT_IMAGES } from '../lib/media';
 import { formatDateVi, type ArtistStatRoll } from '../types/showbiz';
 import { EmptyArchive, PageMasthead } from '../components/ArchivalUI';
@@ -300,7 +301,43 @@ export function StatsRandomPage() {
 
             {/* History Table */}
             <div className="space-y-4">
-              <h3 className="font-serif text-2xl text-[#1C1917]">Lịch sử mã chỉ số đã phát hành</h3>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="font-serif text-2xl text-[#1C1917]">Lịch sử mã chỉ số đã phát hành</h3>
+                {history.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadCsv(
+                        `chi_so_nghe_si_${buildTimestampTag()}.csv`,
+                        [
+                          { key: 'rollCode', label: 'Mã chỉ số' },
+                          { key: 'targetLabel', label: 'Ghi chú' },
+                          { key: 'beauty', label: 'Nhan sắc' },
+                          { key: 'vocal', label: 'Thanh nhạc' },
+                          { key: 'dance', label: 'Vũ đạo' },
+                          { key: 'acting', label: 'Diễn xuất' },
+                          { key: 'charisma', label: 'Thần thái' },
+                          { key: 'initialPopularity', label: 'Nhân khí' },
+                          { key: 'luck', label: 'May mắn' },
+                          { key: 'resources', label: 'Tài nguyên' },
+                          { key: 'totalScore', label: 'Tổng điểm' },
+                          { key: 'tier', label: 'Hạng' },
+                          { key: 'claimedText', label: 'Trạng thái' },
+                          { key: 'rolledAt', label: 'Thời gian' },
+                        ],
+                        history.map((r) => ({
+                          ...r,
+                          claimedText: r.claimed ? 'Đã sử dụng' : 'Chưa báo danh',
+                        }))
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[#D8D2C7] bg-white text-[#1C1917] hover:border-[#1C1917] cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Xuất CSV chỉ số
+                  </button>
+                ) : null}
+              </div>
               {loading ? (
                 <div className="h-32 border border-[#E2DDD4] bg-[#F2EFE9]/50 animate-pulse" />
               ) : history.length === 0 ? (

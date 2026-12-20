@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Lock } from 'lucide-react';
+import { Download, Lock } from 'lucide-react';
 import {
   collection,
   doc,
@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { useApp } from '../context/AppContext';
 import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { buildTimestampTag, downloadCsv } from '../lib/exportUtils';
 import { DEFAULT_IMAGES } from '../lib/media';
 import {
   formatCurrency,
@@ -263,7 +264,31 @@ export function TaxSalaryPage() {
               {/* Wallets & Ledger Tables */}
               <div className="lg:col-span-7 space-y-8">
                 <div className="space-y-3">
-                  <h3 className="font-serif text-xl text-[#1C1917]">Số dư tài khoản người chơi</h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-serif text-xl text-[#1C1917]">Số dư tài khoản người chơi</h3>
+                    {wallets.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadCsv(
+                            `so_du_tai_khoan_${buildTimestampTag()}.csv`,
+                            [
+                              { key: 'usernameLower', label: 'Tài khoản' },
+                              { key: 'balance', label: 'Số dư (đ)' },
+                              { key: 'totalSalary', label: 'Tổng lương/thưởng (đ)' },
+                              { key: 'totalTaxPaid', label: 'Tổng thuế đã đóng (đ)' },
+                              { key: 'totalWaterArmySpent', label: 'Chi thủy quân (đ)' },
+                            ],
+                            wallets as unknown as Record<string, unknown>[]
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#D8D2C7] bg-white text-[#1C1917] hover:border-[#1C1917] cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Xuất CSV
+                      </button>
+                    ) : null}
+                  </div>
                   {loading ? (
                     <div className="h-28 border border-[#E2DDD4] bg-[#F2EFE9]/50 animate-pulse" />
                   ) : wallets.length === 0 ? (
@@ -308,7 +333,34 @@ export function TaxSalaryPage() {
                 </div>
 
                 <div className="space-y-3">
-                  <h3 className="font-serif text-xl text-[#1C1917]">Nhật ký sổ cái gần đây</h3>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-serif text-xl text-[#1C1917]">Nhật ký sổ cái gần đây</h3>
+                    {ledger.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadCsv(
+                            `so_cai_thue_luong_${buildTimestampTag()}.csv`,
+                            [
+                              { key: 'usernameLower', label: 'Tài khoản' },
+                              { key: 'typeLabel', label: 'Nghiệp vụ' },
+                              { key: 'amount', label: 'Số tiền (đ)' },
+                              { key: 'reason', label: 'Nội dung' },
+                              { key: 'createdAt', label: 'Thời gian' },
+                            ],
+                            ledger.map((item) => ({
+                              ...item,
+                              typeLabel: LEDGER_TYPE_LABELS[item.entryType],
+                            }))
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#D8D2C7] bg-white text-[#1C1917] hover:border-[#1C1917] cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Xuất CSV
+                      </button>
+                    ) : null}
+                  </div>
                   {ledger.length === 0 ? (
                     <div className="border border-[#E2DDD4] bg-white p-8 text-center text-xs text-[#78716C]">
                       Chưa có giao dịch thuế / lương nào.

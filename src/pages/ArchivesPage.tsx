@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Pencil, Search, Trash2, X } from 'lucide-react';
+import { Check, Download, Pencil, Search, Trash2, X } from 'lucide-react';
 import {
   collection,
   deleteDoc,
@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { useApp } from '../context/AppContext';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { buildTimestampTag, downloadCsv, exportOCProfileAsText } from '../lib/exportUtils';
 import { DEFAULT_IMAGES } from '../lib/media';
 import {
   OC_TYPE_LABELS,
@@ -295,6 +296,35 @@ export function ArchivesPage() {
                 className="w-full sm:w-64 border border-[#D8D2C7] bg-white pl-9 pr-3 py-2 text-xs text-[#1C1917] focus:outline-none focus:border-[#8C2323]"
               />
             </div>
+
+            {filtered.length > 0 ? (
+              <button
+                type="button"
+                onClick={() =>
+                  downloadCsv(
+                    `kho_luu_tru_${buildTimestampTag()}.csv`,
+                    [
+                      { key: 'displayName', label: 'Tên hiển thị' },
+                      { key: 'typeLabel', label: 'Phân loại' },
+                      { key: 'statusLabel', label: 'Trạng thái' },
+                      { key: 'agency', label: 'Công ty chủ quản' },
+                      { key: 'district', label: 'Quận hoạt động' },
+                      { key: 'occupation', label: 'Nghề nghiệp' },
+                      { key: 'statRollCode', label: 'Mã chỉ số' },
+                    ],
+                    filtered.map((item) => ({
+                      ...item,
+                      typeLabel: OC_TYPE_LABELS[item.type],
+                      statusLabel: STATUS_LABELS[item.status],
+                    }))
+                  )
+                }
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium border border-[#D8D2C7] bg-white text-[#1C1917] hover:border-[#1C1917] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Xuất CSV
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -582,9 +612,18 @@ export function ArchivesPage() {
               </div>
             ) : null}
 
-            {isAdmin ? (
-              <div className="pt-4 border-t border-[#E2DDD4] flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap gap-2">
+            <div className="pt-4 border-t border-[#E2DDD4] flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => exportOCProfileAsText(selected)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[#D8D2C7] bg-white text-[#1C1917] hover:border-[#1C1917] cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Tải hồ sơ (.txt)
+              </button>
+
+              {isAdmin ? (
+                <div className="flex flex-wrap items-center gap-2">
                   {selected.status === 'pending' ? (
                     <>
                       <button
@@ -613,22 +652,22 @@ export function ArchivesPage() {
                     <Pencil className="w-3.5 h-3.5" />
                     Chỉnh sửa hồ sơ & ảnh
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDelete(selected)}
+                    disabled={busy}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs text-[#8C2323] hover:underline cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Xóa
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void handleDelete(selected)}
-                  disabled={busy}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs text-[#8C2323] hover:underline cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Xóa
-                </button>
-              </div>
-            ) : (
-              <p className="text-xs text-[#78716C] border-t border-[#E2DDD4] pt-4">
-                Lưu ý: Không thay đổi nội dung hồ sơ đã duyệt nếu chưa có sự đồng ý của Quản trị. Để đề nghị đổi ảnh đại diện hoặc ảnh bìa, vui lòng thực hiện tại trang Tài khoản.
-              </p>
-            )}
+              ) : (
+                <p className="text-xs text-[#78716C] max-w-sm">
+                  Không thay đổi nội dung hồ sơ đã duyệt nếu chưa có sự đồng ý của Quản trị.
+                </p>
+              )}
+            </div>
           </div>
         ) : null}
       </ModalShell>

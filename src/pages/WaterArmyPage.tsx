@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Lock, Plus, X } from 'lucide-react';
+import { Check, Download, Lock, Plus, X } from 'lucide-react';
 import {
   collection,
   doc,
@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { useApp } from '../context/AppContext';
 import { ADMIN_EMAIL, db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { buildTimestampTag, downloadCsv } from '../lib/exportUtils';
 import { DEFAULT_IMAGES } from '../lib/media';
 import { DEFAULT_WATER_ARMY_PRESETS } from '../lib/templates';
 import {
@@ -519,9 +520,41 @@ export function WaterArmyPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                <h3 className="font-serif text-2xl text-[#1C1917]">
-                  Danh sách hồ sơ thuê mật (Chỉ Quản trị thấy)
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-serif text-2xl text-[#1C1917]">
+                    Danh sách hồ sơ thuê mật (Chỉ Quản trị thấy)
+                  </h3>
+                  {orders.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadCsv(
+                          `don_thuy_quan_mat_${buildTimestampTag()}.csv`,
+                          [
+                            { key: 'usernameDisplay', label: 'Tài khoản' },
+                            { key: 'ocName', label: 'Nhân vật' },
+                            { key: 'packageName', label: 'Gói thuê' },
+                            { key: 'price', label: 'Giá (đ)' },
+                            { key: 'directionLabel', label: 'Hướng dư luận' },
+                            { key: 'targetPreview', label: 'Mục tiêu' },
+                            { key: 'brief', label: 'Yêu cầu' },
+                            { key: 'status', label: 'Trạng thái' },
+                            { key: 'adminNote', label: 'Ghi chú Admin' },
+                            { key: 'createdAt', label: 'Thời gian' },
+                          ],
+                          orders.map((ord) => ({
+                            ...ord,
+                            directionLabel: DIRECTION_LABELS[ord.direction],
+                          }))
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#D8D2C7] bg-white text-[#1C1917] hover:border-[#1C1917] cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Xuất CSV
+                    </button>
+                  ) : null}
+                </div>
                 {loadingOrders ? (
                   <div className="h-32 border border-[#E2DDD4] bg-[#F2EFE9]/60 animate-pulse" />
                 ) : orders.length === 0 ? (
